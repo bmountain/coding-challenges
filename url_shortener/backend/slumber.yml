@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/LucasPickering/slumber/refs/tags/v5.4.5/schemas/collection.json
+# ^ This enables schema validation and autocomplete in your editor
+# https://github.com/redhat-developer/yaml-language-server
+
+# For basic usage info, see:
+# https://slumber.lucaspickering.me/getting_started.html
+# For all collection options, see:
+# https://slumber.lucaspickering.me/api/request_collection/index.html
+
+name: My Collection
+
+# Profiles are groups of data you can easily switch between. A common usage is
+# to define profiles for various environments of a REST service
+profiles:
+  example:
+    name: Example Profile
+    data:
+      host: http://127.0.0.1:8080
+requests:
+  add:
+    name: Add
+    requests:
+      add_basics:
+        method: POST
+        url: "{{ host }}"
+        body:
+          type: json
+          data: {"url": "https://www.example.com"}
+      add_invalid_key:
+        method: POST
+        url: "{{ host }}"
+        body:
+          type: json
+          data: {"invalid_key": "https://www.example.com"}
