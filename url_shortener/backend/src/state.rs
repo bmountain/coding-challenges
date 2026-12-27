@@ -18,6 +18,9 @@ impl AppState {
     pub(crate) fn get(&self, key: &str) -> Option<&Entry> {
         self.entries.get(key)
     }
+    pub(crate) fn remove(&mut self, key: &str) -> Option<Entry> {
+        self.entries.remove(key)
+    }
     pub(crate) fn find_by_url(&self, long_url: &str) -> Option<(&String, &Entry)> {
         self.entries.iter().find(|(_, v)| v.long_url == long_url)
     }

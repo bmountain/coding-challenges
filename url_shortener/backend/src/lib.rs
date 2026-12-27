@@ -3,10 +3,10 @@ mod prelude;
 mod routes;
 pub mod state;
 
-use axum::routing::{get, post};
+use axum::routing::{get, post, delete};
 use axum::Router;
 use prelude::*;
-use routes::{add, redirect};
+use routes::{on_post, on_get, on_delete};
 use state::AppState;
 
 use tokio::net::TcpListener;
@@ -14,8 +14,9 @@ use tokio::net::TcpListener;
 fn app(state: AppState) -> Router {
     let state = Arc::new(Mutex::new(state));
     Router::new()
-        .route("/", post(add))
-        .route("/{key}", get(redirect))
+        .route("/", post(on_post))
+        .route("/{key}", get(on_get))
+        .route("/{key}", delete(on_delete))
         .with_state(state)
 }
 
