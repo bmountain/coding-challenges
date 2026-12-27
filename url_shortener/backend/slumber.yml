@@ -7,13 +7,12 @@
 # For all collection options, see:
 # https://slumber.lucaspickering.me/api/request_collection/index.html
 
-name: My Collection
+name: URL shortener
 
 # Profiles are groups of data you can easily switch between. A common usage is
 # to define profiles for various environments of a REST service
 profiles:
   example:
-    name: Example Profile
     data:
       host: http://127.0.0.1:8080
 requests:
@@ -32,3 +31,9 @@ requests:
         body:
           type: json
           data: {"invalid_key": "https://www.example.com"}
+  redirect:
+    name: Redirect
+    requests:
+      redirect_basics:
+        method: GET
+        url: "{{ response('add_basics') | jsonpath('$.short_url') }}"

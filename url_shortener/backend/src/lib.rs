@@ -3,20 +3,23 @@ mod prelude;
 mod routes;
 pub mod state;
 
-use axum::routing::post;
+use axum::routing::{get, post};
 use axum::Router;
 use prelude::*;
-use routes::add;
+use routes::{add, redirect};
 use state::AppState;
 
 use tokio::net::TcpListener;
 
 fn app(state: AppState) -> Router {
     let state = Arc::new(Mutex::new(state));
-    Router::new().route("/", post(add)).with_state(state)
+    Router::new()
+        .route("/", post(add))
+        .route("/{key}", get(redirect))
+        .with_state(state)
 }
 
-pub async fn serve_on(listener: TcpListener, mut state: AppState) -> Result<()>{
+pub async fn serve_on(listener: TcpListener, state: AppState) -> Result<()>{
     axum::serve(listener, app(state)).await?;
     Ok(())
 }

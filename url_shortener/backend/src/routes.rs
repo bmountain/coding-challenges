@@ -4,6 +4,8 @@ use crate::state::AppState;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
+use axum::extract::Path;
+use axum::response::Redirect;
 use serde::Serialize;
 use rand::distr::{Alphanumeric, SampleString};
 
@@ -46,6 +48,12 @@ fn random_key(state: &AppState) -> String {
     Alphanumeric.sample_string(&mut rand::rng(), state.config.key_len)
 }
 
+pub(crate) async fn redirect(State(state): State<Arc<Mutex<AppState>>>, Path(key): Path<String>) -> Result<Redirect, StatusCode>{
+    let state = state.lock().unwrap();
+    let entry = state.get(&key).ok_or(StatusCode::NOT_FOUND)?;
+    Ok(Redirect::temporary(&entry.long_url))
+}
+
 
 #[cfg(test)]
 mod test {
@@ -57,14 +65,21 @@ fn default_state() -> Arc<Mutex<AppState>> {
     Arc::new(Mutex::new(AppState::default()))
 }
 
-fn get_request() -> Json<Data> {
+fn get_post_request() -> Json<Data> {
     Json(Data{url: LONG_URL.to_string()})
+}
+
+async fn add_data() -> (Arc<Mutex<AppState>>, String) {
+    let state = default_state();
+    let request = get_post_request();
+    let (_, resp) = add(State(state.clone()), request).await;
+    (state, resp.key.clone())
 }
 
 #[tokio::test]
 async fn test_add() {
     let state = default_state();
-    let request = get_request();
+    let request = get_post_request();
 
     let (code, response) = add(State(state.clone()), request).await;
     assert_eq!(code, StatusCode::CREATED);
@@ -85,7 +100,7 @@ async fn test_add() {
 #[tokio::test]
 async fn test_add_dup() {
     let state = default_state();
-    let data = get_request();
+    let data = get_post_request();
 
     let _ = add(State(state.clone()), data.clone()).await;
     let (code, response) = add(State(state.clone()), data).await;
@@ -102,6 +117,23 @@ fn test_random_key() {
     let state = AppState::default();
     let key = random_key(&state);
     assert_eq!(key.len(), state.config.key_len);
+}
+
+#[tokio::test]
+async fn test_redirect_valid() {
+    let (state, key) = add_data().await;
+    let redirect = redirect(State(state), Path(key)).await.unwrap();
+    assert_eq!(redirect.status_code(), StatusCode::TEMPORARY_REDIRECT);
+    assert_eq!(redirect.location(), LONG_URL);
+}
+
+#[tokio::test]
+async fn test_redirect_invalid() {
+    let (state, mut key) = add_data().await;
+    key.push_str("test");
+
+    let err = redirect(State(state), Path(key)).await;
+    assert_eq!(err.unwrap_err(), StatusCode::NOT_FOUND);
 }
 }
 
